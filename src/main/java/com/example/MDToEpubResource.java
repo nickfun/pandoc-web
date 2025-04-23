@@ -69,9 +69,16 @@ public class MDToEpubResource {
             }
             
             // Run pandoc command to convert markdown to epub
-            String pandocCommand = "pandoc -f markdown -t epub -s -i \"" + markdownFilePath + "\" -o \"" + epubFilePath + "\"";
-            System.out.println("Running command: " + pandocCommand);
-            Process process = Runtime.getRuntime().exec(pandocCommand);
+            ProcessBuilder processBuilder = new ProcessBuilder("pandoc", 
+                "--verbose",
+                "-f", "markdown", 
+                "-t", "epub", 
+                "-s", 
+                "-i", Paths.get(markdownFilePath).toAbsolutePath().toString(), 
+                "-o", Paths.get(epubFilePath).toAbsolutePath().toString());
+            String pandocCommand =  String.join(" ", processBuilder.command());
+            System.out.println("Running Command: " + pandocCommand);
+            Process process = processBuilder.start();
 
             // Capture standard output
             BufferedReader stdOutput = new BufferedReader(new InputStreamReader(process.getInputStream()));
@@ -94,6 +101,7 @@ public class MDToEpubResource {
                 System.out.println("Error: " + errorOutput.toString());
                 throw new WebApplicationException(
                     "Failed to convert markdown to epub. Command: " + pandocCommand +
+                    "\nStdout: " + output.toString() +
                     "\nError Output: " + errorOutput.toString(), 500
                 );
             }
@@ -111,10 +119,14 @@ public class MDToEpubResource {
         } catch (IOException | InterruptedException e) {
             throw new WebApplicationException("Error converting file: " + e.getMessage(), 500);
         } finally {
-            /*
+            /*           
             // Clean up temporary files - optionally keep for debugging
             try {
+                System.out.println("Cleaning up temporary files MD...");
                 Files.deleteIfExists(Paths.get(markdownFilePath));
+                System.out.println("Cleaning up temporary files EPUB...");
+                Files.deleteIfExists(Paths.get(epubFilePath));
+                System.out.println("Cleaning up temporary files DONE");
                 // We don't delete the EPUB immediately as it's being streamed
                 // Files.deleteIfExists(Paths.get(epubFilePath));
             } catch (IOException e) {
@@ -122,7 +134,6 @@ public class MDToEpubResource {
                 System.err.println("Warning: Failed to clean up temporary files: " + e.getMessage());
             }
             */
-           System.out.println("DID NOT clean up file: " + markdownFilePath);
         }
     }
 }
