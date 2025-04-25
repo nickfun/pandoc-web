@@ -2,14 +2,20 @@ package com.example;
 
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.glassfish.jersey.media.multipart.FormDataParam;
+import org.apache.commons.text.StringEscapeUtils; // For HTML escaping (add dependency if needed)
 
 import javax.ws.rs.*;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
+import javax.ws.rs.core.Response.Status;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.List;
 
 @Path("/")
 public class MDToEpubResource {
@@ -31,105 +37,142 @@ public class MDToEpubResource {
     public IndexView getIndex() {
         return new IndexView();
     }
+
+    @GET
+    @Path("/books")
+    @Produces(MediaType.TEXT_HTML)
+    public BooksView listBooks() {
+        File directory = new File(uploadDirectory);
+        List<String> epubFilenames = List.of(); // Default to empty list
+
+        if (directory.exists() && directory.isDirectory()) {
+            File[] epubFiles = directory.listFiles((dir, name) -> name.toLowerCase().endsWith(".epub"));
+
+            if (epubFiles != null && epubFiles.length > 0) {
+                // Sort files by name and extract filenames
+                epubFilenames = Arrays.stream(epubFiles)
+                                      .sorted(Comparator.comparing(File::getName))
+                                      .map(File::getName)
+                                      .collect(Collectors.toList());
+            }
+        } else {
+            // Optionally log an error or handle the missing directory case
+             System.err.println("Warning: Upload directory not found at " + uploadDirectory);
+             // You could throw an exception or return an error view if preferred
+        }
+
+        // Create and return the BooksView, passing the list of filenames
+        return new BooksView(epubFilenames);
+    }
+
+    @GET
+    @Path("/books/{filename}")
+    @Produces(MediaType.APPLICATION_OCTET_STREAM) // Standard EPUB MIME type
+    public Response getBook(@PathParam("filename") String filename) {
+        // Basic security check to prevent path traversal
+        if (filename == null || filename.contains("..") || filename.contains("/")) {
+            return Response.status(Status.BAD_REQUEST).entity("Invalid filename.").build();
+        }
+
+        File requestedFile = new File(uploadDirectory, filename);
+
+        if (!requestedFile.exists() || !requestedFile.isFile() || !requestedFile.getName().toLowerCase().endsWith(".epub")) {
+            return Response.status(Status.NOT_FOUND).entity("EPUB file not found.").build();
+        }
+
+        // Return the file for download or inline viewing
+        return Response.ok(requestedFile)
+                // Use 'inline' if you want browsers to try and display it, 'attachment' to force download
+                .header("Content-Disposition", "inline; filename=\"" + requestedFile.getName() + "\"") 
+                .build();
+    }
     
     @POST
     @Path("/convert")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
-    @Produces(MediaType.APPLICATION_OCTET_STREAM)
+    @Produces(MediaType.TEXT_HTML) // Change producer to HTML for messages
     public Response convertMarkdownToEpub(
             @FormDataParam("file") InputStream fileInputStream,
-            @FormDataParam("file") FormDataContentDisposition fileMetaData) throws Exception {
+            @FormDataParam("file") FormDataContentDisposition fileMetaData) { // Removed throws Exception, handle internally
         
-        // Generate unique file names to prevent overwrites
         String uniqueId = UUID.randomUUID().toString();
         String markdownFileName = uniqueId + ".md";
-        String epubFileName = uniqueId + "-book.epub";
-        
-        // Save the uploaded file
+        String todayYYYYMMDD = java.time.LocalDate.now().toString();
+        String epubFileName = todayYYYYMMDD + " " + fileMetaData.getFileName().replaceAll("\\.md$", "") + " " + uniqueId + ".epub";
         String markdownFilePath = uploadDirectory + File.separator + markdownFileName;
         String epubFilePath = uploadDirectory + File.separator + epubFileName;
         
+        ProcessBuilder processBuilder = null; // Define outside try for error reporting
+        String pandocCommandString = ""; // Define outside try for error reporting
+
         try {
-            try (fileInputStream) {
-                Files.copy(fileInputStream, Paths.get(markdownFilePath));
+            // 1. Save uploaded file
+            try (InputStream streamToCopy = fileInputStream) { // Use a different variable name for clarity
+                Files.copy(streamToCopy, Paths.get(markdownFilePath));
             }
-
-
-            System.out.println("File saved to: " + markdownFilePath);
-            // Assert that the file exists after the copy
             if (!Files.exists(Paths.get(markdownFilePath))) {
-                System.out.println("Error: no file at " + markdownFilePath);
-                throw new IOException("File was not successfully copied to: " + markdownFilePath);
-            } else {
-                System.out.println("File exists at: " + markdownFilePath);
+                 throw new IOException("File copy failed silently: " + markdownFilePath);
             }
-            
-            // Run pandoc command to convert markdown to epub
-            ProcessBuilder processBuilder = new ProcessBuilder("pandoc", 
-                "--verbose",
-                "-f", "markdown", 
-                "-t", "epub", 
-                "-s", 
+
+            // 2. Prepare Pandoc command
+            processBuilder = new ProcessBuilder("pandoc", 
+                "--verbose", "-f", "markdown", "-t", "epub", "-s", 
                 "-i", Paths.get(markdownFilePath).toAbsolutePath().toString(), 
                 "-o", Paths.get(epubFilePath).toAbsolutePath().toString());
-            String pandocCommand =  String.join(" ", processBuilder.command());
-            System.out.println("Running Command: " + pandocCommand);
+            pandocCommandString = String.join(" ", processBuilder.command());
+            System.out.println("Running Command: " + pandocCommandString);
+
+            // 3. Execute Pandoc
             Process process = processBuilder.start();
 
-            // Capture standard output
-            BufferedReader stdOutput = new BufferedReader(new InputStreamReader(process.getInputStream()));
-            StringBuilder output = new StringBuilder();
-            String line;
-            while ((line = stdOutput.readLine()) != null) {
-                output.append(line).append(System.lineSeparator());
-            }
+            // Capture output streams immediately
+            String stdOutput = readStream(process.getInputStream());
+            String stdError = readStream(process.getErrorStream());
 
-            // Capture error output
-            BufferedReader stdError = new BufferedReader(new InputStreamReader(process.getErrorStream()));
-            StringBuilder errorOutput = new StringBuilder();
-            while ((line = stdError.readLine()) != null) {
-                errorOutput.append(line).append(System.lineSeparator());
-            }
-
+            // 4. Wait for completion and check exit code
             int exitCode = process.waitFor();
+            System.out.println("Pandoc Exit Code: " + exitCode);
+            System.out.println("Pandoc Stdout:\n" + stdOutput);
+            System.out.println("Pandoc Stderr:\n" + stdError);
+
 
             if (exitCode != 0) {
-                System.out.println("Error: " + errorOutput.toString());
-                throw new WebApplicationException(
-                    "Failed to convert markdown to epub. Command: " + pandocCommand +
-                    "\nStdout: " + output.toString() +
-                    "\nError Output: " + errorOutput.toString(), 500
-                );
+                String errorDetails = "Pandoc failed (Exit Code: " + exitCode + "). Stderr: " + stdError;
+                 // Return error message for HTMX target
+                 String errorMessageHtml = "<p class='error-message'>Conversion Failed: " + StringEscapeUtils.escapeHtml4(errorDetails) + "</p>";
+                 return Response.status(Status.INTERNAL_SERVER_ERROR)
+                                .entity(errorMessageHtml)
+                                .build();
             }
 
-            // Optionally log the standard output for debugging
-            System.out.println("Command Output: " + output.toString());
-            
-            // Prepare file for download
-            File epubFile = new File(epubFilePath);
-            return Response
-                    .ok(epubFile)
-                    .header("Content-Disposition", "attachment; filename=\"book.epub\"")
+            // 5. Success: Return OK with HX-Trigger
+            String successMessageHtml = "<p class='success-message'>Conversion successful! Book list updated.</p>";
+            return Response.ok(successMessageHtml) // Return success message
+                    .header("HX-Trigger", "refreshBooksList") // Tell HTMX to trigger the refresh
                     .build();
             
         } catch (IOException | InterruptedException e) {
-            throw new WebApplicationException("Error converting file: " + e.getMessage(), 500);
+            Thread.currentThread().interrupt(); // Re-interrupt if InterruptedException
+            String errorDetails = "Command: " + pandocCommandString + " | Exception: " + e.getMessage();
+            String errorMessageHtml = "<p class='error-message'>Server Error during conversion: " + StringEscapeUtils.escapeHtml4(errorDetails) + "</p>";
+            return Response.status(Status.INTERNAL_SERVER_ERROR)
+                           .entity(errorMessageHtml)
+                           .build();
         } finally {
-            /*           
-            // Clean up temporary files - optionally keep for debugging
+            // Clean up the temporary markdown file
             try {
-                System.out.println("Cleaning up temporary files MD...");
                 Files.deleteIfExists(Paths.get(markdownFilePath));
-                System.out.println("Cleaning up temporary files EPUB...");
-                Files.deleteIfExists(Paths.get(epubFilePath));
-                System.out.println("Cleaning up temporary files DONE");
-                // We don't delete the EPUB immediately as it's being streamed
-                // Files.deleteIfExists(Paths.get(epubFilePath));
             } catch (IOException e) {
-                // Log but don't fail the request
-                System.err.println("Warning: Failed to clean up temporary files: " + e.getMessage());
+                System.err.println("Warning: Failed to clean up temporary markdown file: " + markdownFilePath + " | " + e.getMessage());
             }
-            */
+            // Do NOT delete the epub file here, as it's needed for the /books list
+        }
+    }
+
+    // Helper method to read an InputStream into a String
+    private String readStream(InputStream inputStream) throws IOException {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
+            return reader.lines().collect(Collectors.joining(System.lineSeparator()));
         }
     }
 }

@@ -43,17 +43,62 @@
             cursor: pointer;
             font-size: 16px;
         }
+        button[type=reset] {
+            background-color: #eee;
+            color: #111;
+        }
         button:hover {
             background-color: #45a049;
         }
+        #form-message {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 3px;
+        }
+        .htmx-indicator {
+            display: none; 
+            margin-left: 10px;
+        }
+        .htmx-request .htmx-indicator {
+            display: inline;
+        }
+        .success-message {
+            color: green;
+            border: 1px solid green;
+            background-color: #e9f9e9;
+        }
+        .error-message {
+            color: red;
+            border: 1px solid red;
+            background-color: #f9e9e9;
+        }
     </style>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </head>
 <body>
     <h1>Markdown to EPUB Converter</h1>
-    <form action="/convert" method="post" enctype="multipart/form-data">
+
+    <form hx-post="/convert" 
+          hx-encoding="multipart/form-data" 
+          hx-target="#form-message" 
+          hx-swap="innerHTML"
+          hx-indicator="#loading-indicator"> 
         <label for="file">Select a Markdown file to convert to EPUB:</label>
         <input type="file" id="file" name="file" accept=".md, .markdown, text/markdown" required>
         <button type="submit">Convert to EPUB</button>
+        <button type="reset">Reset</button>
+        <span id="loading-indicator" class="htmx-indicator">Processing...</span>
     </form>
+    <div id="form-message"></div>
+
+    <hr> 
+
+    <div id="books-list"
+         hx-get="/books"
+         hx-trigger="load, refreshBooksList from:body"
+         hx-swap="innerHTML">
+        Fetching Books ...
+    </div>
+
 </body>
 </html>
