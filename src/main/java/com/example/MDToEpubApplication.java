@@ -40,5 +40,8 @@ public class MDToEpubApplication extends Application<MDToEpubConfiguration> {
         
         // Register health checks
         environment.healthChecks().register("pandoc", new PandocHealthCheck());
+
+        // Register managed cleanup task
+        environment.lifecycle().manage(new CleanupTask(uploadDirectory));
     }
 }
