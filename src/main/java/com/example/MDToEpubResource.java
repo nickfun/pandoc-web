@@ -1,6 +1,5 @@
 package com.example;
 
-import io.dropwizard.views.View;
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.glassfish.jersey.media.multipart.FormDataParam;
 
@@ -53,9 +52,6 @@ public class MDToEpubResource {
         try {
             try (fileInputStream) {
                 Files.copy(fileInputStream, Paths.get(markdownFilePath));
-                Thread.sleep(500); // Add a small delay to ensure the file system syncs
-                Runtime.getRuntime().exec("sync").waitFor();
-                Thread.sleep(500);
             }
 
 
