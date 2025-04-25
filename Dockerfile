@@ -17,7 +17,8 @@ FROM openjdk:24-jdk-slim
 # Set the working directory inside the container
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y pandoc && rm -rf /var/lib/apt/lists/*
+# Install pandoc and curl
+RUN apt-get update && apt-get install -y pandoc curl && rm -rf /var/lib/apt/lists/*
 
 # Copy the built JAR file from the build stage
 COPY --from=build /app/target/md-to-epub.jar /app/md-to-epub.jar
@@ -27,6 +28,11 @@ RUN mkdir -p /app/_uploads
 
 # Expose the port your Dropwizard application runs on (default is 8080)
 EXPOSE 8080
+EXPOSE 8081
+
+# Add health check
+HEALTHCHECK --interval=86400s --timeout=5s --start-period=15s --retries=3 \
+  CMD curl -f http://localhost:8081/healthcheck || exit 1
 
 # Set the command to run the JAR file
 CMD ["java", "-jar", "/app/md-to-epub.jar", "server", "config.yml"]
