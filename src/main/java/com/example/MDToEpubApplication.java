@@ -1,13 +1,20 @@
 package com.example;
 
 import io.dropwizard.Application;
+import io.dropwizard.configuration.EnvironmentVariableSubstitutor;
+import io.dropwizard.configuration.SubstitutingSourceProvider;
 import io.dropwizard.forms.MultiPartBundle;
 import io.dropwizard.setup.Bootstrap;
 import io.dropwizard.setup.Environment;
 import io.dropwizard.views.ViewBundle;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class MDToEpubApplication extends Application<MDToEpubConfiguration> {
+
+  private static final Logger log = LoggerFactory.getLogger(MDToEpubApplication.class);
+
   public static void main(String[] args) throws Exception {
     new MDToEpubApplication().run(args);
   }
@@ -19,6 +26,11 @@ public class MDToEpubApplication extends Application<MDToEpubConfiguration> {
 
   @Override
   public void initialize(Bootstrap<MDToEpubConfiguration> bootstrap) {
+    // Enable variable substitution with environment variables
+    bootstrap.setConfigurationSourceProvider(
+        new SubstitutingSourceProvider(
+            bootstrap.getConfigurationSourceProvider(), new EnvironmentVariableSubstitutor(false)));
+
     bootstrap.addBundle(new MultiPartBundle());
     bootstrap.addBundle(
         new ViewBundle<MDToEpubConfiguration>() {
@@ -34,7 +46,7 @@ public class MDToEpubApplication extends Application<MDToEpubConfiguration> {
   public void run(MDToEpubConfiguration configuration, Environment environment) {
     final String uploadDirectory = configuration.getUploadDirectory();
 
-    System.out.println("Upload Directory: " + uploadDirectory);
+    log.info("Upload directory: {}", uploadDirectory);
 
     // Register resources
     environment.jersey().register(new MDToEpubResource(uploadDirectory));

@@ -6,4 +6,4 @@ server:
     - type: http
       port: 8081
 
-uploadDirectory: /Users/nfunnell/tmp/md2epub/uploads
+uploadDirectory: ${UPLOAD_DIR:-/Users/nfunnell/tmp/md2epub/uploads}

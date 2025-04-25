@@ -23,6 +23,8 @@ RUN apt-get update && apt-get install -y pandoc && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/target/md-to-epub.jar /app/md-to-epub.jar
 COPY config.yml /app/config.yml
 
+RUN mkdir -p /app/_uploads
+
 # Expose the port your Dropwizard application runs on (default is 8080)
 EXPOSE 8080
 
