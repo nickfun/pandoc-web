@@ -105,5 +105,9 @@
         Fetching Books ...
     </div>
 
+    <footer>
+    <div>&copy; 2025 - No one.</div>
+    </footer>
+
 </body>
 </html>
