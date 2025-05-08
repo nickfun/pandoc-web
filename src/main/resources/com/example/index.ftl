@@ -50,7 +50,7 @@
         button:hover {
             background-color: #45a049;
         }
-        #form-message {
+        .form-message {
             margin-top: 10px;
             padding: 10px;
             border-radius: 3px;
@@ -59,13 +59,17 @@
             display: none; 
             margin-left: 10px;
         }
-        .htmx-request .htmx-indicator {
-            display: inline;
+        .htmx-indicator.htmx-request {
+            display: block;
         }
         .success-message {
             color: green;
             border: 1px solid green;
             background-color: #e9f9e9;
+        }
+        .loading-message {
+            color: black;
+            background-color: yellow;
         }
         .error-message {
             color: red;
@@ -87,9 +91,10 @@
         <input type="file" id="file" name="file" accept=".md, .markdown, text/markdown" required>
         <button type="submit">Convert to EPUB</button>
         <button type="reset">Reset</button>
-        <span id="loading-indicator" class="htmx-indicator">Processing...</span>
+        <a href="/" class="btn btn-secondary">Reload Page</a>
     </form>
-    <div id="form-message"></div>
+    <div id="loading-indicator" class="htmx-indicator form-message loading-message">Processing...</div>
+    <div id="form-message" class="form-message"></div>
 
     <hr> 
 
