@@ -31,7 +31,7 @@ EXPOSE 8080
 EXPOSE 8081
 
 # Add health check
-HEALTHCHECK --interval=86400s --timeout=5s --start-period=15s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD curl -f http://localhost:8081/healthcheck || exit 1
 
 # Set the command to run the JAR file
