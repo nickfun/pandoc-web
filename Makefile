@@ -1,0 +1,2 @@
+format:
+	mvn spotless:apply

@@ -158,15 +158,19 @@ public class MDToEpubResource {
         String errorDetails = "Pandoc failed (Exit Code: " + exitCode + "). Stderr: " + stdError;
         // Return error message for HTMX target
         String errorMessageHtml =
-            "<p class='error-message'>Conversion Failed: "
-                + StringEscapeUtils.escapeHtml4(errorDetails)
-                + "</p>";
+            """
+        <p class='error-message'>Conversion Failed: %s</p>
+        """
+                .formatted(StringEscapeUtils.escapeHtml4(errorDetails));
         return Response.status(Status.INTERNAL_SERVER_ERROR).entity(errorMessageHtml).build();
       }
 
       // 5. Success: Return OK with HX-Trigger
       String successMessageHtml =
-          "<p class='success-message'>Conversion successful! Book list updated.</p>";
+          """
+          <p class='success-message'>Conversion successful! Book list updated.</p>
+          """;
+      ;
       return Response.ok(successMessageHtml) // Return success message
           .header("HX-Trigger", "refreshBooksList") // Tell HTMX to trigger the refresh
           .build();
@@ -175,9 +179,10 @@ public class MDToEpubResource {
       Thread.currentThread().interrupt(); // Re-interrupt if InterruptedException
       String errorDetails = "Command: " + pandocCommandString + " | Exception: " + e.getMessage();
       String errorMessageHtml =
-          "<p class='error-message'>Server Error during conversion: "
-              + StringEscapeUtils.escapeHtml4(errorDetails)
-              + "</p>";
+          """
+        <p class='error-message'>Server error durring conversion! %s</p>
+        """
+              .formatted(StringEscapeUtils.escapeHtml4(errorDetails));
       return Response.status(Status.INTERNAL_SERVER_ERROR).entity(errorMessageHtml).build();
     } finally {
       // Clean up the temporary markdown file

@@ -18,7 +18,7 @@ FROM openjdk:24-jdk-slim
 WORKDIR /app
 
 # Install pandoc and curl
-RUN apt-get update && apt-get install -y pandoc curl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y pandoc curl nvi && rm -rf /var/lib/apt/lists/*
 
 # Copy the built JAR file from the build stage
 COPY --from=build /app/target/md-to-epub.jar /app/md-to-epub.jar
