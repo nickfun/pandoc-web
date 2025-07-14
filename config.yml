@@ -7,4 +7,4 @@ server:
     - type: http
       port: 8081
 
-uploadDirectory: ${UPLOAD_DIR:-/Users/nfunnell/junk/md2epub/uploads}
+uploadDirectory: ${UPLOAD_DIR:-/Users/nfunnell/junk/pandoc-web/uploads}

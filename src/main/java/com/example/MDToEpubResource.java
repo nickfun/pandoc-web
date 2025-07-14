@@ -111,13 +111,13 @@ public class MDToEpubResource {
 
     String uniqueId = UUID.randomUUID().toString();
     String markdownFileName = uniqueId + ".md";
-    String todayYYYYMMDD = java.time.LocalDate.now().toString();
+    String todayYYYYMMDD_HHMMSS = java.time.LocalDateTime.now()
+        .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
     String epubFileName =
-        todayYYYYMMDD
+        todayYYYYMMDD_HHMMSS
             + " "
             + fileMetaData.getFileName().replaceAll("\\.md$", "")
             + " "
-            + uniqueId
             + ".epub";
     String markdownFilePath = uploadDirectory + File.separator + markdownFileName;
     String epubFilePath = uploadDirectory + File.separator + epubFileName;
