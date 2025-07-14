@@ -45,41 +45,7 @@ public class CleanupTask implements Managed {
 
     Runnable cleanupRunnable =
         () -> {
-          log.debug("Running cleanup task for directory: {}", uploadDirectory);
-          Instant cutoffTime = Instant.now().minus(maxAge);
-          Path dirPath = Paths.get(uploadDirectory);
-
-          if (!Files.isDirectory(dirPath)) {
-            log.warn("Upload directory does not exist or is not a directory: {}", uploadDirectory);
-            return;
-          }
-
-          try (Stream<Path> stream = Files.list(dirPath)) {
-            stream
-                .filter(Files::isRegularFile) // Only consider files
-                .filter(
-                    path -> {
-                      try {
-                        FileTime lastModifiedTime = Files.getLastModifiedTime(path);
-                        return lastModifiedTime.toInstant().isBefore(cutoffTime);
-                      } catch (IOException e) {
-                        log.error("Error getting last modified time for file: {}", path, e);
-                        return false; // Don't delete if we can't determine age
-                      }
-                    })
-                .forEach(
-                    path -> {
-                      try {
-                        Files.delete(path);
-                        log.info("Deleted old file: {}", path);
-                      } catch (IOException e) {
-                        log.error("Error deleting file: {}", path, e);
-                      }
-                    });
-          } catch (IOException e) {
-            log.error("Error listing files in directory: {}", uploadDirectory, e);
-          }
-          log.debug("Cleanup task finished for directory: {}", uploadDirectory);
+          this.cleanupImpl();
         };
 
     // Schedule the task to run periodically
@@ -107,5 +73,52 @@ public class CleanupTask implements Managed {
       Thread.currentThread().interrupt();
     }
     log.info("Cleanup task stopped.");
+  }
+
+  public void cleanupImpl() {
+    cleanupImpl(false);
+  }
+
+  public void cleanupImpl(boolean ignoreCutoffTime) {
+    log.info("Running cleanup task for directory: {}", uploadDirectory);
+    Instant cutoffTime = Instant.now().minus(maxAge);
+    Path dirPath = Paths.get(uploadDirectory);
+
+    if (!Files.isDirectory(dirPath)) {
+      log.info("Upload directory does not exist or is not a directory: {}", uploadDirectory);
+      return;
+    }
+
+    try (Stream<Path> stream = Files.list(dirPath)) {
+      stream
+          .filter(Files::isRegularFile) // Only consider files
+          .filter(
+              path -> {
+                try {
+
+                  if (ignoreCutoffTime) {
+                    return true; // Ignore cutoff time if specified
+                  } else {
+                    FileTime lastModifiedTime = Files.getLastModifiedTime(path);
+                    return lastModifiedTime.toInstant().isBefore(cutoffTime);
+                  }
+                } catch (IOException e) {
+                  log.error("Error getting last modified time for file: {}", path, e);
+                  return false; // Don't delete if we can't determine age
+                }
+              })
+          .forEach(
+              path -> {
+                try {
+                  Files.delete(path);
+                  log.info("Deleted old file: {}", path);
+                } catch (IOException e) {
+                  log.error("Error deleting file: {}", path, e);
+                }
+              });
+    } catch (IOException e) {
+      log.error("Error listing files in directory: {}", uploadDirectory, e);
+    }
+    log.info("Cleanup task finished for directory: {}", uploadDirectory);
   }
 }

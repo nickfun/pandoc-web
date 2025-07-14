@@ -45,16 +45,18 @@ public class MDToEpubApplication extends Application<MDToEpubConfiguration> {
   @Override
   public void run(MDToEpubConfiguration configuration, Environment environment) {
     final String uploadDirectory = configuration.getUploadDirectory();
+    CleanupTask cleanupTask = new CleanupTask(uploadDirectory);
 
     log.info("Upload directory: {}", uploadDirectory);
 
     // Register resources
-    environment.jersey().register(new MDToEpubResource(uploadDirectory));
+    environment.jersey().register(new MDToEpubResource(uploadDirectory, cleanupTask));
 
     // Register health checks
     environment.healthChecks().register("pandoc", new PandocHealthCheck());
 
     // Register managed cleanup task
-    environment.lifecycle().manage(new CleanupTask(uploadDirectory));
+
+    environment.lifecycle().manage(cleanupTask);
   }
 }

@@ -20,9 +20,11 @@ import org.glassfish.jersey.media.multipart.FormDataParam;
 public class MDToEpubResource {
 
   private final String uploadDirectory;
+  private final CleanupTask cleanupTask;
 
-  public MDToEpubResource(String uploadDirectory) {
+  public MDToEpubResource(String uploadDirectory, CleanupTask cleanupTask) {
     this.uploadDirectory = uploadDirectory;
+    this.cleanupTask = cleanupTask;
 
     // Ensure upload directory exists
     File directory = new File(uploadDirectory);
@@ -35,6 +37,15 @@ public class MDToEpubResource {
   @Produces(MediaType.TEXT_HTML)
   public IndexView getIndex() {
     return new IndexView();
+  }
+
+  @GET
+  @Path("/cleanup")
+  public Response triggerCleanup() {
+    cleanupTask.cleanupImpl(true);
+    return Response.ok("Cleanup task triggered.")
+        .header("HX-Trigger", "refreshBooksList") // Tell HTMX to trigger the refresh
+        .build();
   }
 
   @GET

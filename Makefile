@@ -8,4 +8,4 @@ deploy:
 	caprover deploy -d 
 
 format:
-	mvn spotless:applywhat
+	mvn spotless:apply

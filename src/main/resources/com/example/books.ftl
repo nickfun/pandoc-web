@@ -23,6 +23,10 @@
                 <li><a href="/books/${filename}">${filename}</a></li>
             </#list>
         </ul>
+        
+        <button class="button" hx-get="/cleanup" hx-swap="none">
+            Clean up the books
+        </button>
     <#else>
         <p>No EPUB files found.</p>
     </#if>

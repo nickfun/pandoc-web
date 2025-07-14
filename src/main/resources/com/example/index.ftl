@@ -16,7 +16,7 @@
             color: #333;
             text-align: center;
         }
-        form {
+        form.book-upload {
             background-color: #f9f9f9;
             border: 1px solid #ddd;
             padding: 20px;
@@ -35,8 +35,6 @@
             border-radius: 3px;
         }
         button {
-            background-color: #4CAF50;
-            color: white;
             padding: 10px 15px;
             border: none;
             border-radius: 3px;
@@ -46,6 +44,10 @@
         button[type=reset] {
             background-color: #eee;
             color: #111;
+        }
+        .button-primary {
+            background-color: #4CAF50;
+            color: white;
         }
         button:hover {
             background-color: #45a049;
@@ -86,10 +88,11 @@
           hx-encoding="multipart/form-data" 
           hx-target="#form-message" 
           hx-swap="innerHTML"
-          hx-indicator="#loading-indicator"> 
+          hx-indicator="#loading-indicator"
+          class="book-upload"> 
         <label for="file">Select a Markdown file to convert to EPUB:</label>
         <input type="file" id="file" name="file" accept=".md, .markdown, text/markdown" required>
-        <button type="submit">Convert to EPUB</button>
+        <button class="button-primary" type="submit">Convert to EPUB</button>
         <button type="reset">Reset</button>
         <a href="/" class="btn btn-secondary">Reload Page</a>
     </form>
