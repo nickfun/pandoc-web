@@ -1,6 +1,6 @@
 package com.example;
 
-import io.dropwizard.views.View;
+import io.dropwizard.views.common.View;
 
 public class IndexView extends View {
   public IndexView() {

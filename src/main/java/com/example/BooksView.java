@@ -1,6 +1,6 @@
 package com.example;
 
-import io.dropwizard.views.View;
+import io.dropwizard.views.common.View;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 

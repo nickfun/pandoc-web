@@ -1,10 +1,11 @@
 package com.example;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import io.dropwizard.Configuration;
 import java.util.HashMap;
 import java.util.Map;
-import javax.validation.constraints.NotEmpty;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.dropwizard.core.Configuration;
+import jakarta.validation.constraints.NotEmpty;
 
 public class MDToEpubConfiguration extends Configuration {
 
